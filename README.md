@@ -27,17 +27,13 @@ Se abre http://127.0.0.1:8765. Ahí se pega el enunciado, se ven las tablas del 
 
 ## Enlace para el profesor
 
-El profesor abre un enlace en su navegador, cualquier día, sin instalar nada. El enlace lleva la clave de acceso `ufg-simplex-4`:
+Para que lo abra en su computadora cualquier día, el agente se publica en Render. Sigue encendido aunque esta máquina esté apagada.
 
-```text
-https://leofdr7-agente-simplex.onrender.com/?clave=ufg-simplex-4
-```
+1. Abre https://dashboard.render.com/blueprints y conecta el repositorio `leofdr7/agente-simplex`.
+2. Pega tu `OPENAI_API_KEY` cuando lo pida. La clave de acceso ya está definida.
+3. Cuando el servicio quede en marcha, copia la dirección que muestra Render. El enlace del profesor es esa dirección seguida de `?clave=ufg-simplex-4`.
 
-Esa dirección existe después de publicar el repo en Render con el botón:
-
-https://render.com/deploy?repo=https://github.com/leofdr7/agente-simplex
-
-Render pide `OPENAI_API_KEY` una vez. La primera visita, si el servicio estaba dormido, puede tardar cerca de un minuto.
+La primera visita, si el servicio estaba dormido, puede tardar cerca de un minuto. Después carga solo.
 
 El chat de la terminal sigue disponible:
 
