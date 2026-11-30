@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agente Simplex</title>
+  <style>
+    :root {
+      --papel: #f3efe4;
+      --ficha: #fffdf8;
+      --tinta: #1d1a16;
+      --suave: #5c564c;
+      --linea: #ddd4c4;
+      --verde: #1f4d3a;
+      --verde-claro: #e5f0ea;
+      --ambar: #f4e7c3;
+      --rojo: #8d2f2f;
+      --rojo-claro: #f8e8e4;
+      --sombra: 0 1px 0 rgba(29, 26, 22, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--tinta);
+      background:
+        radial-gradient(circle at top left, rgba(31, 77, 58, 0.08), transparent 28rem),
+        var(--papel);
+      font: 16px/1.5 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+
+    header, main, .ejemplos, .aviso {
+      width: min(1080px, calc(100% - 2rem));
+      margin-inline: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: end;
+      padding: 1.4rem 0 0.8rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+    }
+
+    header p, .pista, .vacio {
+      margin: 0.2rem 0 0;
+      color: var(--suave);
+    }
+
+    button, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--verde);
+      background: var(--verde);
+      color: white;
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+    }
+
+    button.secundario, button.fantasma {
+      background: transparent;
+      color: var(--verde);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .aviso {
+      margin-top: 0.6rem;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid #e3b4ae;
+      background: var(--rojo-claro);
+      color: var(--rojo);
+      border-radius: 12px;
+    }
+
+    .aviso[hidden] { display: none; }
+
+    .ejemplos {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.7rem;
+      margin-top: 1rem;
+    }
+
+    .ejemplo {
+      background: var(--ficha);
+      border: 1px solid var(--linea);
+      border-radius: 14px;
+      padding: 0.75rem;
+      box-shadow: var(--sombra);
+    }
+
+    .ejemplo strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .ejemplo .acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .ejemplo button {
+      font-size: 0.82rem;
+      padding: 0.28rem 0.6rem;
+    }
+
+    main {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      margin-top: 1rem;
+      padding-bottom: 1.2rem;
+    }
+
+    .turno {
+      margin: 0 0 0.9rem;
+    }
+
+    .usuario, .agente, .espera {
+      border-radius: 16px;
+      padding: 0.85rem 1rem;
+    }
+
+    .usuario {
+      margin-left: 12%;
+      background: var(--verde);
+      color: white;
+      white-space: pre-wrap;
+    }
+
+    .agente, .espera {
+      background: var(--ficha);
+      border: 1px solid var(--linea);
+      box-shadow: var(--sombra);
+    }
+
+    .espera { color: var(--suave); }
+
+    .bloque + .bloque { margin-top: 1rem; }
+
+    .etiqueta {
+      margin: 0 0 0.4rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--suave);
+    }
+
+    .agente h2, .agente h3 {
+      margin: 1rem 0 0.35rem;
+      line-height: 1.25;
+    }
+
+    .agente h2 { font-size: 1.15rem; }
+    .agente h3 { font-size: 1rem; }
+
+    .agente p, .agente li { margin: 0.25rem 0; }
+
+    .tabla-wrap {
+      overflow-x: auto;
+      margin: 0.5rem 0 0.8rem;
+      border: 1px solid var(--linea);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "IBM Plex Mono", "Source Code Pro", ui-monospace, monospace;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 0.32rem 0.5rem;
+      border-bottom: 1px solid var(--linea);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2) {
+      text-align: left;
+    }
+
+    tr.cj { background: var(--verde-claro); }
+    tr.zj { background: #f7f3ea; }
+    tr.cjz { background: var(--ambar); font-weight: 650; }
+
+    form {
+      padding: 0 0 1rem;
+    }
+
+    .caja {
+      width: min(1080px, calc(100% - 2rem));
+      margin: auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.6rem;
+      align-items: end;
+      background: var(--ficha);
+      border: 1px solid var(--linea);
+      border-radius: 18px;
+      padding: 0.7rem;
+      box-shadow: 0 10px 30px rgba(29, 26, 22, 0.08);
+    }
+
+    .campo { display: flex; flex-direction: column; }
+
+    textarea {
+      width: 100%;
+      resize: vertical;
+      min-height: 4.6rem;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--tinta);
+    }
+
+    .botones {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    @media (max-width: 800px) {
+      .ejemplos { grid-template-columns: 1fr 1fr; }
+      .usuario { margin-left: 0; }
+      .caja { grid-template-columns: 1fr; }
+      .botones { flex-direction: row; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Agente Simplex</h1>
+      <p>Método Simplex y Gran M, en el formato de Murthy. Corre en este equipo.</p>
+    </div>
+    <button id="nueva" class="fantasma" type="button">Nueva conversación</button>
+  </header>
+  <p id="aviso" class="aviso" hidden></p>
+  <section class="ejemplos" id="ejemplos" aria-label="Ejercicios de la rúbrica"></section>
+  <main id="hilo">
+    <p class="vacio" id="vacio">Pega un enunciado o elige un ejercicio. Las tablas salen del motor; la explicación, del modelo.</p>
+  </main>
+  <form id="forma">
+    <div class="caja">
+      <div class="campo">
+        <label class="pista" for="entrada">Enunciado</label>
+        <textarea id="entrada" placeholder="Max Z = 40 X1 + 30 X2, sujeto a 2 X1 + X2 &lt;= 100…"></textarea>
+      </div>
+      <div class="botones">
+        <button id="enviar" type="submit">Resolver</button>
+        <button id="limpiar" class="secundario" type="button">Limpiar</button>
+      </div>
+    </div>
+  </form>
+  <script>
+    const params = new URLSearchParams(location.search);
+    let claveAcceso = params.get("clave") || sessionStorage.getItem("clave-acceso") || "";
+    if (claveAcceso) sessionStorage.setItem("clave-acceso", claveAcceso);
+
+    function encabezados() {
+      const headers = { "Content-Type": "application/json" };
+      if (claveAcceso) headers["X-Clave-Acceso"] = claveAcceso;
+      return headers;
+    }
+
+    const hilo = document.querySelector("#hilo");
+    const vacio = document.querySelector("#vacio");
+    const entrada = document.querySelector("#entrada");
+    const enviar = document.querySelector("#enviar");
+    const aviso = document.querySelector("#aviso");
+    let sesion = null;
+
+    function escapar(texto) {
+      return texto.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function celdas(linea) {
+      return linea.split("|").slice(1, -1).map((c) => c.trim());
+    }
+
+    function esSeparador(fila) {
+      return fila.length > 0 && fila.every((c) => c === "" || /^:?-+:?$/.test(c));
+    }
+
+    function claseFila(fila) {
+      const nombre = (fila[0] || "").replace(/\s/g, "");
+      if (nombre === "Cj") return "cj";
+      if (nombre === "Zj") return "zj";
+      if (nombre.startsWith("Cj−") || nombre.startsWith("Cj-")) return "cjz";
+      return "";
+    }
+
+    function tablaHtml(lineas) {
+      const filas = lineas.map(celdas).filter((fila) => !esSeparador(fila));
+      const cuerpo = filas.map((fila) => {
+        const clase = claseFila(fila);
+        const celdasHtml = fila.map((c) => `<td>${escapar(c)}</td>`).join("");
+        return `<tr class="${clase}">${celdasHtml}</tr>`;
+      }).join("");
+      return `<div class="tabla-wrap"><table>${cuerpo}</table></div>`;
+    }
+
+    function render(markdown) {
+      const lineas = markdown.replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let i = 0;
+      while (i < lineas.length) {
+        const linea = lineas[i];
+        if (linea.startsWith("|")) {
+          const bloque = [];
+          while (i < lineas.length && lineas[i].startsWith("|")) bloque.push(lineas[i++]);
+          html += tablaHtml(bloque);
+          continue;
+        }
+        if (linea.startsWith("### ")) html += `<h3>${escapar(linea.slice(4))}</h3>`;
+        else if (linea.startsWith("## ")) html += `<h2>${escapar(linea.slice(3))}</h2>`;
+        else if (linea.startsWith("- ")) {
+          const items = [];
+          while (i < lineas.length && lineas[i].startsWith("- ")) items.push(`<li>${escapar(lineas[i++].slice(2))}</li>`);
+          html += `<ul>${items.join("")}</ul>`;
+          continue;
+        } else if (linea.trim()) html += `<p>${escapar(linea)}</p>`;
+        i += 1;
+      }
+      return html;
+    }
+
+    function burbuja(clase, html) {
+      vacio.hidden = true;
+      const articulo = document.createElement("article");
+      articulo.className = `turno ${clase}`;
+      articulo.innerHTML = html;
+      hilo.append(articulo);
+      articulo.scrollIntoView({ block: "nearest" });
+      return articulo;
+    }
+
+    async function leer(respuesta) {
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
+      return datos;
+    }
+
+    async function verTablas(id) {
+      const espera = burbuja("espera", "Calculando las tablas del motor…");
+      try {
+        const datos = await leer(await fetch("/api/resolver", {
+          method: "POST",
+          headers: encabezados(),
+          body: JSON.stringify({ ejemplo: id })
+        }));
+        espera.remove();
+        burbuja("agente", `<section class="bloque"><p class="etiqueta">Tablas del motor</p>${render(datos.markdown)}</section>`);
+      } catch (error) {
+        espera.remove();
+        burbuja("agente", `<p>${escapar(error.message)}</p>`);
+      }
+    }
+
+    async function resolverEnunciado(texto) {
+      burbuja("usuario", escapar(texto));
+      const espera = burbuja("espera", "El modelo está leyendo el enunciado y el motor prepara las tablas…");
+      enviar.disabled = true;
+      try {
+        const datos = await leer(await fetch("/api/chat", {
+          method: "POST",
+          headers: encabezados(),
+          body: JSON.stringify({ sesion, mensaje: texto })
+        }));
+        sesion = datos.sesion;
+        espera.remove();
+        const tablas = (datos.tablas || []).map((md) =>
+          `<section class="bloque"><p class="etiqueta">Tablas del motor</p>${render(md)}</section>`
+        ).join("");
+        const explicacion = datos.explicacion
+          ? `<section class="bloque"><p class="etiqueta">Explicación</p>${render(datos.explicacion)}</section>`
+          : "";
+        burbuja("agente", tablas + explicacion);
+      } catch (error) {
+        espera.remove();
+        burbuja("agente", `<p>${escapar(error.message)}</p>`);
+      } finally {
+        enviar.disabled = false;
+      }
+    }
+
+    document.querySelector("#forma").addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const texto = entrada.value.trim();
+      if (!texto) return;
+      entrada.value = "";
+      resolverEnunciado(texto);
+    });
+
+    entrada.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter" && (evento.ctrlKey || evento.metaKey)) {
+        evento.preventDefault();
+        document.querySelector("#forma").requestSubmit();
+      }
+    });
+
+    document.querySelector("#limpiar").addEventListener("click", () => {
+      entrada.value = "";
+      entrada.focus();
+    });
+
+    document.querySelector("#nueva").addEventListener("click", () => {
+      sesion = null;
+      hilo.replaceChildren(vacio);
+      vacio.hidden = false;
+      entrada.focus();
+    });
+
+    fetch("/api/salud").then((r) => r.json()).then((datos) => {
+      if (!datos.clave) {
+        aviso.hidden = false;
+        aviso.textContent = "Falta OPENAI_API_KEY en .env. Puedes ver las tablas de los ejercicios; la explicación del modelo espera la clave.";
+      }
+    });
+
+    fetch("/api/ejemplos").then((r) => r.json()).then((datos) => {
+      const caja = document.querySelector("#ejemplos");
+      for (const ejemplo of datos.ejemplos) {
+        const ficha = document.createElement("article");
+        ficha.className = "ejemplo";
+        ficha.innerHTML = `<strong></strong><div class="acciones"><button type="button" class="secundario">Usar enunciado</button><button type="button">Ver tablas</button></div>`;
+        ficha.querySelector("strong").textContent = ejemplo.titulo;
+        const [usar, ver] = ficha.querySelectorAll("button");
+        usar.addEventListener("click", () => {
+          entrada.value = ejemplo.enunciado;
+          entrada.focus();
+        });
+        ver.addEventListener("click", () => verTablas(ejemplo.id));
+        caja.append(ficha);
+      }
+    });
+  </script>
+</body>
+</html>

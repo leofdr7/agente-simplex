@@ -1,0 +1,10 @@
+{
+  "sentido": "max",
+  "nombres": ["X1", "X2", "X3"],
+  "objetivo": [5, 4, 3],
+  "restricciones": [
+    {"coef": [2, 3, 1], "relacion": "<=", "rhs": 5},
+    {"coef": [4, 1, 2], "relacion": "<=", "rhs": 11},
+    {"coef": [3, 4, 2], "relacion": "<=", "rhs": 8}
+  ]
+}

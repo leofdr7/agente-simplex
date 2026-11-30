@@ -1,0 +1,11 @@
+{
+  "sentido": "min",
+  "nombres": ["X1", "X2"],
+  "objetivo": [3, 5],
+  "restricciones": [
+    {"coef": [1, 1], "relacion": ">=", "rhs": 6},
+    {"coef": [1, 3], "relacion": ">=", "rhs": 10},
+    {"coef": [1, 0], "relacion": "<=", "rhs": 5},
+    {"coef": [0, 1], "relacion": "<=", "rhs": 4}
+  ]
+}

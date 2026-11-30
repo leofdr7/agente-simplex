@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: leofdr7-agente-simplex
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m agente
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: CLAVE_ACCESO
+        value: ufg-simplex-4
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1
