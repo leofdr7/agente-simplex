@@ -43,6 +43,7 @@ def test_pagina_tablas_y_clave(monkeypatch):
         assert "Agente Simplex" in html
         assert 'id="entrada"' in html
         assert 'id="enviar"' in html
+        assert 'id="acceso"' in html
 
         with urlopen(base + "/api/ejemplos") as respuesta:
             identificadores = {item["id"] for item in json.load(respuesta)["ejemplos"]}

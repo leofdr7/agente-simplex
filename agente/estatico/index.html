@@ -91,6 +91,31 @@
       border-radius: 12px;
     }
 
+    #acceso {
+      width: min(1080px, calc(100% - 2rem));
+      margin: 0.8rem auto 0;
+      padding: 0.75rem 0.9rem;
+      background: var(--ambar);
+      border-radius: 12px;
+    }
+
+    #acceso[hidden] { display: none; }
+
+    #acceso label { display: block; margin-bottom: 0.45rem; }
+
+    #acceso div { display: flex; gap: 0.45rem; }
+
+    #acceso input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--linea);
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      background: white;
+      color: var(--tinta);
+      font: inherit;
+    }
+
     .aviso[hidden] { display: none; }
 
     .ejemplos {
@@ -256,10 +281,17 @@
   <header>
     <div>
       <h1>Agente Simplex</h1>
-      <p>Método Simplex y Gran M, en el formato de Murthy. Corre en este equipo.</p>
+      <p>Método Simplex y Gran M, en el formato de Murthy.</p>
     </div>
     <button id="nueva" class="fantasma" type="button">Nueva conversación</button>
   </header>
+  <form id="acceso" hidden>
+    <label for="clave">Escribe la clave de acceso para continuar.</label>
+    <div>
+      <input id="clave" autocomplete="off" spellcheck="false" placeholder="Clave de acceso">
+      <button type="submit">Entrar</button>
+    </div>
+  </form>
   <p id="aviso" class="aviso" hidden></p>
   <section class="ejemplos" id="ejemplos" aria-label="Ejercicios de la rúbrica"></section>
   <main id="hilo">
@@ -293,7 +325,25 @@
     const entrada = document.querySelector("#entrada");
     const enviar = document.querySelector("#enviar");
     const aviso = document.querySelector("#aviso");
+    const acceso = document.querySelector("#acceso");
+    const campoClave = document.querySelector("#clave");
     let sesion = null;
+
+    function pedirClave() {
+      acceso.hidden = false;
+      campoClave.focus();
+    }
+
+    acceso.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const valor = campoClave.value.trim();
+      if (!valor) return;
+      claveAcceso = valor;
+      sessionStorage.setItem("clave-acceso", valor);
+      acceso.hidden = true;
+      aviso.hidden = true;
+      campoClave.value = "";
+    });
 
     function escapar(texto) {
       return texto.replace(/[&<>"']/g, (c) => ({
@@ -380,6 +430,12 @@
         burbuja("agente", `<section class="bloque"><p class="etiqueta">Tablas del motor</p>${render(datos.markdown)}</section>`);
       } catch (error) {
         espera.remove();
+        if (error.message === "La clave de acceso no coincide.") {
+          claveAcceso = "";
+          sessionStorage.removeItem("clave-acceso");
+          pedirClave();
+          return;
+        }
         burbuja("agente", `<p>${escapar(error.message)}</p>`);
       }
     }
@@ -405,6 +461,12 @@
         burbuja("agente", tablas + explicacion);
       } catch (error) {
         espera.remove();
+        if (error.message === "La clave de acceso no coincide.") {
+          claveAcceso = "";
+          sessionStorage.removeItem("clave-acceso");
+          pedirClave();
+          return;
+        }
         burbuja("agente", `<p>${escapar(error.message)}</p>`);
       } finally {
         enviar.disabled = false;
@@ -439,6 +501,7 @@
     });
 
     fetch("/api/salud").then((r) => r.json()).then((datos) => {
+      if (datos.acceso && !claveAcceso) pedirClave();
       if (!datos.clave) {
         aviso.hidden = false;
         aviso.textContent = "Falta OPENAI_API_KEY en .env. Puedes ver las tablas de los ejercicios; la explicación del modelo espera la clave.";
